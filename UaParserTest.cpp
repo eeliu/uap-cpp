@@ -76,6 +76,23 @@ device_parsers: []
   EXPECT_EQ("99", parser.parse_os("ProbeOS/1.2.3.4").patch_minor);
 }
 
+TEST(UserAgentParserRegression, MissingOsVersionFourReplacementKeepsFallback) {
+  const uap_cpp::UserAgentParser parser(R"(
+user_agent_parsers: []
+os_parsers:
+  - regex: '(ExtendedOS)/(\d+)\.(\d+)\.(\d+)\.(\d+)-(\w+)'
+  - regex: '(StandardOS)/(\d+)\.(\d+)\.(\d+)\.(\d+)'
+device_parsers: []
+)");
+  const auto extended = parser.parse_os("ExtendedOS/1.2.3.4-build");
+  ASSERT_EQ("ExtendedOS", extended.family);
+  EXPECT_TRUE(extended.patch_minor.empty());
+
+  const auto standard = parser.parse_os("StandardOS/1.2.3.4");
+  ASSERT_EQ("StandardOS", standard.family);
+  EXPECT_EQ("4", standard.patch_minor);
+}
+
 TEST(AlternativeExpanderRegression, RejectsExcessiveAlternativeExpansion) {
   std::string expression;
   for (int index = 0; index < 13; ++index) {

@@ -263,7 +263,7 @@ void fill_agent(AGENT& agent,
   }
   if (!store.patchMinorVersionReplacement.empty()) {
     agent.patch_minor = store.patchMinorVersionReplacement.expand(m);
-  } else if (m.size() > 5 &&
+  } else if (m.size() == 6 &&
              (m.get(5).empty() || m.get(5)[0] != '.')) {
     agent.patch_minor = m.get(5);
   }
