@@ -1,4 +1,4 @@
-#include "UaParser.h"
+#include "UaParser"
 
 #include <yaml-cpp/yaml.h>
 
@@ -127,9 +127,12 @@ struct UAStore {
     // temporary changes for support file not available
     auto make_regexes_from_file =
         [](const std::string &regexes_file_path_or_content) {
-          if (regexes_file_path_or_content.size() > 4 &&
-              regexes_file_path_or_content.substr(
-                  regexes_file_path_or_content.size() - 4) == ".yml") {
+          if (regexes_file_path_or_content.size() >= 4 &&
+              (regexes_file_path_or_content.substr(
+                   regexes_file_path_or_content.size() - 4) == ".yml" ||
+               (regexes_file_path_or_content.size() >= 5 &&
+                regexes_file_path_or_content.substr(
+                    regexes_file_path_or_content.size() - 5) == ".yaml"))) {
             return YAML::LoadFile(regexes_file_path_or_content);
           } else {
             return YAML::Load(regexes_file_path_or_content);
@@ -319,9 +322,9 @@ UserAgent UserAgentParser::parse(const std::string& ua) const noexcept {
     const auto device = parse_device_impl(ua, ua_store);
     const auto os = parse_os_impl(ua, ua_store);
     const auto browser = parse_browser_impl(ua, ua_store);
-    return {device, os, browser};
+    return {device, os, browser, ua};
   } catch (...) {
-    return {Device(), Agent(), Agent()};
+    return {Device(), Agent(), Agent(), ""};
   }
 }
 
