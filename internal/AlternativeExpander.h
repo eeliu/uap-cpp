@@ -19,6 +19,7 @@ namespace uap_cpp {
  */
 class AlternativeExpander {
 public:
+  // Throws std::length_error when the expression exceeds expansion limits.
   static std::vector<std::string> expand(const StringView& expression);
 };
 

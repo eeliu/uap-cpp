@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 #include <yaml-cpp/yaml.h>
 
+#include <type_traits>
+#include <stdexcept>
+
 #include "UaParser"
 #include "internal/AlternativeExpander.h"
 #include "internal/Pattern.h"
@@ -15,6 +18,77 @@ namespace {
 const std::string UA_CORE_DIR = "./uap-core";
 
 const uap_cpp::UserAgentParser g_ua_parser(UA_CORE_DIR + "/regexes.yaml");
+
+const std::string INLINE_RULES = R"(
+user_agent_parsers:
+  - regex: '(ForkBrowser)/(\d+)\.(\d+)\.(\d+)'
+os_parsers: []
+device_parsers: []
+)";
+
+TEST(UserAgentParserRegression, YamlExtensionLoadsFile) {
+  const uap_cpp::UserAgentParser parser(UA_CORE_DIR + "/regexes.yaml");
+  EXPECT_EQ("Mobile Safari", parser.parse_browser(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 5_1_1 like Mac OS X) "
+      "AppleWebKit/534.46 (KHTML, like Gecko) Version/5.1 Mobile/9B206 "
+      "Safari/7534.48.3").family);
+}
+
+TEST(UserAgentParserRegression, ParserIsNotCopyable) {
+  EXPECT_FALSE(std::is_copy_constructible<uap_cpp::UserAgentParser>::value);
+  EXPECT_FALSE(std::is_copy_assignable<uap_cpp::UserAgentParser>::value);
+}
+
+TEST(UserAgentParserRegression, MissingCaptureDoesNotReusePreviousRequest) {
+  const uap_cpp::UserAgentParser parser(R"(
+user_agent_parsers:
+  - regex: '(Seed)/(.+)'
+    family_replacement: 'Seed'
+  - regex: '(Later)'
+    family_replacement: '$2'
+os_parsers: []
+device_parsers: []
+)");
+  EXPECT_EQ("Seed", parser.parse_browser("Seed/previous-request-data").family);
+  EXPECT_EQ("", parser.parse_browser("Later").family);
+}
+
+TEST(UserAgentParserRegression, InvalidRegexIsRejected) {
+  EXPECT_THROW(
+      uap_cpp::UserAgentParser parser(R"(
+user_agent_parsers:
+  - regex: '[unclosed'
+    family_replacement: 'Invalid'
+os_parsers: []
+device_parsers: []
+)"),
+      std::exception);
+}
+
+TEST(UserAgentParserRegression, OsVersionFourReplacementIsApplied) {
+  const uap_cpp::UserAgentParser parser(R"(
+user_agent_parsers: []
+os_parsers:
+  - regex: '(ProbeOS)/(\d+)\.(\d+)\.(\d+)\.(\d+)'
+    os_v4_replacement: '99'
+device_parsers: []
+)");
+  EXPECT_EQ("99", parser.parse_os("ProbeOS/1.2.3.4").patch_minor);
+}
+
+TEST(AlternativeExpanderRegression, RejectsExcessiveAlternativeExpansion) {
+  std::string expression;
+  for (int index = 0; index < 13; ++index) {
+    expression += "(a|b)";
+  }
+  EXPECT_THROW(uap_cpp::AlternativeExpander::expand(expression),
+               std::length_error);
+}
+
+TEST(AlternativeExpanderRegression, RejectsExcessivelyLongExpression) {
+  EXPECT_THROW(uap_cpp::AlternativeExpander::expand(std::string(4097, 'a')),
+               std::length_error);
+}
 
 TEST(UserAgentParser, basic) {
   const auto uagent = g_ua_parser.parse(

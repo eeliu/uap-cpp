@@ -2,6 +2,8 @@
 
 #include "MakeUnique.h"
 
+#include <stdexcept>
+
 namespace uap_cpp {
 
 Pattern::Pattern() : groupCount_(0) {}
@@ -17,8 +19,13 @@ void Pattern::assign(const std::string& pattern, bool case_sensitive) {
 
   re2::RE2::Options options;
   options.set_case_sensitive(case_sensitive);
+  options.set_log_errors(false);
 
   regex_ = uap_cpp::make_unique<re2::RE2>(pattern_with_zero_group, options);
+
+  if (!regex_->ok()) {
+    throw std::invalid_argument("Invalid regular expression: " + regex_->error());
+  }
 
   groupCount_ = regex_->NumberOfCapturingGroups();
   if (groupCount_ > Match::MAX_MATCHES) {
@@ -51,7 +58,7 @@ std::string empty_string;
 }
 
 const std::string& Match::get(size_t index) const {
-  if (index > count_) {
+  if (index >= count_) {
     return empty_string;
   }
   return strings_[index];
