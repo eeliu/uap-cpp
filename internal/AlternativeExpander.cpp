@@ -2,9 +2,15 @@
 
 #include "StringUtils.h"
 
+#include <stdexcept>
+
 namespace uap_cpp {
 
 namespace {
+
+// Bound constructor work and memory for externally supplied regex rule sets.
+constexpr size_t kMaxAlternativeExpansions = 4096;
+constexpr size_t kMaxExpressionLength = 4096;
 
 bool is_negative_lookahead_operator(const StringView& view) {
   const char* s = view.start();
@@ -155,6 +161,9 @@ void expand(const StringView& view,
 
   if (next.empty()) {
     // Reached end of string, add what has been collected
+    if (out.size() == kMaxAlternativeExpansions) {
+      throw std::length_error("Regular expression expands to too many alternatives");
+    }
     out.emplace_back(std::move(prefix));
   } else {
     // Pop the stack and continue with rest of string
@@ -169,6 +178,10 @@ void expand(const StringView& view,
 
 std::vector<std::string> AlternativeExpander::expand(
     const StringView& expression) {
+  if (expression.size() > kMaxExpressionLength) {
+    throw std::length_error("Regular expression is too long to expand safely");
+  }
+
   std::vector<std::string> out;
   std::string prefix;
   Stack next;

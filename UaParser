@@ -48,6 +48,11 @@ class UserAgentParser {
  public:
   explicit UserAgentParser(const std::string& regexes_file_path);
 
+  UserAgentParser(const UserAgentParser&) = delete;
+  UserAgentParser& operator=(const UserAgentParser&) = delete;
+  UserAgentParser(UserAgentParser&&) = delete;
+  UserAgentParser& operator=(UserAgentParser&&) = delete;
+
   UserAgent parse(const std::string&) const noexcept;
 
   Device parse_device(const std::string&) const noexcept;

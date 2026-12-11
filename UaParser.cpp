@@ -84,6 +84,7 @@ void fill_agent_store(const YAML::Node& node,
                       const std::string& major_repl,
                       const std::string& minor_repl,
                       const std::string& patch_repl,
+                      const std::string& patch_minor_repl,
                       std::vector<std::unique_ptr<AgentStore>>& agent_stores,
                       uap_cpp::SnippetIndex& snippet_index,
                       uap_cpp::SnippetMapping<const AgentStore*>& mapping) {
@@ -116,6 +117,8 @@ void fill_agent_store(const YAML::Node& node,
       if (value != "$4") {
         agent_store.patchVersionReplacement = value;
       }
+    } else if (key == patch_minor_repl && !value.empty()) {
+      agent_store.patchMinorVersionReplacement = value;
     } else {
       // Ignore invalid key.
     }
@@ -148,6 +151,7 @@ struct UAStore {
                        "v1_replacement",
                        "v2_replacement",
                        "v3_replacement",
+                       "",
                        browserStore,
                        browserSnippetIndex,
                        browserMapping);
@@ -160,6 +164,7 @@ struct UAStore {
                        "os_v1_replacement",
                        "os_v2_replacement",
                        "os_v3_replacement",
+                       "os_v4_replacement",
                        osStore,
                        osSnippetIndex,
                        osMapping);
@@ -256,7 +261,10 @@ void fill_agent(AGENT& agent,
   } else if (m.size() > 4) {
     agent.patch = m.get(4);
   }
-  if (m.size() == 6 && (m.get(5).empty() || m.get(5)[0] != '.')) {
+  if (!store.patchMinorVersionReplacement.empty()) {
+    agent.patch_minor = store.patchMinorVersionReplacement.expand(m);
+  } else if (m.size() == 6 &&
+             (m.get(5).empty() || m.get(5)[0] != '.')) {
     agent.patch_minor = m.get(5);
   }
 }

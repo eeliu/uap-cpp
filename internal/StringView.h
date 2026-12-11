@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 namespace uap_cpp {
 
 class StringView {
@@ -16,6 +18,17 @@ public:
 
   const char* start() const {
     return start_;
+  }
+
+  size_t size() const {
+    if (end_) {
+      return static_cast<size_t>(end_ - start_);
+    }
+    const char* current = start_;
+    while (*current != 0) {
+      ++current;
+    }
+    return static_cast<size_t>(current - start_);
   }
 
   bool isEnd(const char* s) const {
